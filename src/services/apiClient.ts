@@ -4,9 +4,15 @@ export interface ApiError {
   code?: string;
 }
 
-const RAW_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim() ?? '';
-const RAW_WS_URL = (import.meta.env.VITE_WS_URL as string | undefined)?.trim() ?? '';
-const RAW_LOCATION_URL = (import.meta.env.VITE_LOCATION_API_URL as string | undefined)?.trim() ?? '';
+const RAW_BASE_URL =
+  (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim() ||
+  (import.meta.env.PROD ? '/api/v1' : '');
+const RAW_WS_URL =
+  (import.meta.env.VITE_WS_URL as string | undefined)?.trim() ||
+  (import.meta.env.PROD ? 'wss://veyra-backend-engine.onrender.com/ws' : '');
+const RAW_LOCATION_URL =
+  (import.meta.env.VITE_LOCATION_API_URL as string | undefined)?.trim() ||
+  (import.meta.env.PROD ? '/api/v1' : '');
 
 export const backendConfig = {
   apiBaseUrl: RAW_BASE_URL.replace(/\/+$/, ''),
