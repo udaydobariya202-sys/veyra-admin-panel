@@ -846,14 +846,14 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   // Notifications
   const sendBroadcastNotification: DataContextValue['sendBroadcastNotification'] = useCallback(
     async (input) => {
-      await nexobitesApi.mutate('/admin/notifications/broadcast', 'POST', input);
-      const countMap = {
-        all: customers.length * 2400 + vendors.length * 25 + drivers.length * 18,
-        customers: 14820,
-        vendors: 204,
-        drivers: 142,
-      };
-      const next: BroadcastNotification = {
+      const res = await nexobitesApi.mutate<{ data?: BroadcastNotification }>('/admin/notifications/broadcast', 'POST', input);
+      const fallbackCount =
+        input.audience === 'drivers'
+          ? drivers.length
+          : input.audience === 'customers'
+            ? customers.length
+            : customers.length + drivers.length;
+      const next: BroadcastNotification = res?.data ?? {
         id: `ntf-${Date.now()}`,
         title: input.title,
         message: input.message,
@@ -861,14 +861,14 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         channel: input.channel,
         status: 'sent',
         sentAt: new Date().toISOString(),
-        recipientCount: countMap[input.audience],
+        recipientCount: fallbackCount,
         openRate: 0,
       };
       setNotifications((prev) => [next, ...prev]);
-      appendAudit('Sent Broadcast', 'Notifications', input.title, `Dispatched via ${input.channel} to ${input.audience}`);
-      toast.success(`Notification dispatched to ${input.audience}`);
+      appendAudit('Sent Broadcast', 'Notifications', input.title, `Dispatched via ${input.channel} to ${next.recipientCount} ${input.audience}`);
+      toast.success(`Notification dispatched to ${next.recipientCount} ${input.audience}`);
     },
-    [customers.length, vendors.length, drivers.length, appendAudit]
+    [customers.length, drivers.length, appendAudit]
   );
 
   const saveNotificationTemplate: DataContextValue['saveNotificationTemplate'] = useCallback(
@@ -881,10 +881,15 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       const saved: NotificationTemplate = res?.data ?? {
         id: input.id ?? `tpl-${Date.now()}`,
         event_key: input.event_key,
+        status_label: input.status_label,
         target: input.target,
         title: input.title,
         body: input.body,
+        channel_id: input.channel_id,
+        sound: input.sound,
+        icon_url: input.icon_url,
         is_active: input.is_active,
+        locked: input.locked,
         updated_at: new Date().toISOString(),
       };
       setNotificationTemplates((prev) => {
