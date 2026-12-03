@@ -214,9 +214,8 @@ export function SettingsPage() {
               </h3>
               <p className="text-xs text-[#8989A5] mt-1 leading-relaxed">
                 VEYRA Super Admin uses a centralized API adapter (<code className="font-mono">src/services/nexobitesApi.ts</code>)
-                configured purely through Vite environment variables. No duplicate database or
-                disconnected backend is created. When environment variables are unset, the UI
-                transparently runs on clearly labeled Sandbox Data.
+                connected directly to the live VEYRA backend. No duplicate database or
+                dummy dataset is used.
               </p>
             </div>
 

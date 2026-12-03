@@ -49,7 +49,7 @@ export interface AuthSession {
   user: AdminUser;
   token: string;
   expiresAt: string;
-  mode: 'live' | 'sandbox';
+  mode: 'live';
 }
 
 export interface OrderItem {

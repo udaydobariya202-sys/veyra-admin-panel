@@ -35,7 +35,7 @@ interface AdminLayoutProps {
 }
 
 export function AdminLayout({ activeRoute, onNavigate, children }: AdminLayoutProps) {
-  const { session, logout, switchSandboxRole } = useAuth();
+  const { session, logout } = useAuth();
   const { refreshData, isLoading } = useData();
   const { canAccessRoute, roleLabel } = usePermissions();
 
@@ -163,7 +163,7 @@ export function AdminLayout({ activeRoute, onNavigate, children }: AdminLayoutPr
           <div className="px-2 py-1 text-xs text-neutral-500 space-y-1">
             <div className="flex items-center justify-between">
               <span className="font-medium text-neutral-700">
-                {backendConfig.isLiveBackendConfigured ? 'Shared API Connected' : 'Sandbox Data Mode'}
+                {backendConfig.isLiveBackendConfigured ? 'Shared API Connected' : 'API Not Configured'}
               </span>
             </div>
             <p className="text-[11px] leading-snug text-[#8989A5]">
@@ -278,36 +278,6 @@ export function AdminLayout({ activeRoute, onNavigate, children }: AdminLayoutPr
                   </div>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-
-                {session?.mode === 'sandbox' && (
-                  <>
-                    <DropdownMenuLabel className="text-[11px] text-neutral-400">
-                      Preview RBAC Role (Sandbox)
-                    </DropdownMenuLabel>
-                    {(
-                      [
-                        { role: 'super_admin', label: 'Super Admin' },
-                        { role: 'operations_admin', label: 'Operations Admin' },
-                        { role: 'support_admin', label: 'Support Admin' },
-                      ] as { role: AdminRole; label: string }[]
-                    ).map((opt) => (
-                      <DropdownMenuItem
-                        key={opt.role}
-                        onClick={() => switchSandboxRole(opt.role)}
-                        className="justify-between"
-                      >
-                        <span className="inline-flex items-center gap-2">
-                          <Shield className="h-3.5 w-3.5 text-neutral-400" />
-                          {opt.label}
-                        </span>
-                        {session.user.role === opt.role && (
-                          <span className="text-[11px] font-medium text-[#6957F5]">Active</span>
-                        )}
-                      </DropdownMenuItem>
-                    ))}
-                    <DropdownMenuSeparator />
-                  </>
-                )}
 
                 <DropdownMenuItem
                   onClick={() => void logout()}

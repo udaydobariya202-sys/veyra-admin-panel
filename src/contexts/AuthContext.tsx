@@ -9,9 +9,8 @@ interface AuthContextValue {
   session: AuthSession | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (email: string, password: string, sandboxRole?: AdminRole) => Promise<void>;
+  login: (email: string, password: string, role?: AdminRole) => Promise<void>;
   logout: () => Promise<void>;
-  switchSandboxRole: (role: AdminRole) => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -71,42 +70,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const switchSandboxRole = useCallback((role: AdminRole) => {
-    setSession((prev) => {
-      if (!prev || prev.mode !== 'sandbox') return prev;
-      const roleLabels: Record<AdminRole, { name: string; email: string; dept: string }> = {
-        super_admin: {
-          name: 'Elena Vance',
-          email: 'elena.vance@veyra.io',
-          dept: 'Executive Operations',
-        },
-        operations_admin: {
-          name: 'Marcus Chen',
-          email: 'marcus.chen@veyra.io',
-          dept: 'Dispatch & Fleet Ops',
-        },
-        support_admin: {
-          name: 'Priya Nair',
-          email: 'priya.nair@veyra.io',
-          dept: 'Passenger & Driver Care',
-        },
-      };
-      const meta = roleLabels[role];
-      const updated: AuthSession = {
-        ...prev,
-        user: {
-          ...prev.user,
-          name: meta.name,
-          email: meta.email,
-          department: meta.dept,
-          role,
-        },
-      };
-      window.sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(updated));
-      return updated;
-    });
-  }, []);
-
   return (
     <AuthContext.Provider
       value={{
@@ -115,7 +78,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isLoading,
         login,
         logout,
-        switchSandboxRole,
       }}
     >
       {children}

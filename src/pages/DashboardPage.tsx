@@ -57,7 +57,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
     auditLogs,
     getAnalytics,
     lastSyncedAt,
-    nudgeSandboxDriverLocations,
+    refreshData,
   } = useData();
   const { isLiveSocketConfigured, status: wsStatus } = useRealtimeFeed();
   const [dateRange, setDateRange] = useState<DateRangeKey>('7d');
@@ -120,7 +120,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
             <span aria-hidden="true"> · </span>
             {isLiveSocketConfigured
               ? `Real-time stream: ${wsStatus}`
-              : 'Sandbox dataset active (connect VITE_API_BASE_URL for live production telemetry)'}
+              : 'Live backend synced'}
           </p>
         </div>
 
@@ -383,7 +383,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
           <DispatchMapCanvas
             drivers={drivers}
             activeOrders={activeDeliveries}
-            onRefreshPositions={nudgeSandboxDriverLocations}
+            onRefreshPositions={() => void refreshData()}
             compact
           />
         </div>

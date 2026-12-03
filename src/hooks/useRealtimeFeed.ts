@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { backendConfig } from '@/src/services/apiClient';
 
-export type RealtimeStatus = 'connected' | 'disconnected' | 'sandbox_idle';
+export type RealtimeStatus = 'connected' | 'disconnected' | 'idle';
 
 interface UseRealtimeFeedOptions {
   onMessage?: (eventType: string, payload: unknown) => void;
@@ -13,7 +13,7 @@ interface UseRealtimeFeedOptions {
  */
 export function useRealtimeFeed({ onMessage }: UseRealtimeFeedOptions = {}) {
   const [status, setStatus] = useState<RealtimeStatus>(
-    backendConfig.isRealtimeConfigured ? 'disconnected' : 'sandbox_idle'
+    backendConfig.isRealtimeConfigured ? 'disconnected' : 'idle'
   );
   const wsRef = useRef<WebSocket | null>(null);
   const onMessageRef = useRef(onMessage);
@@ -21,7 +21,7 @@ export function useRealtimeFeed({ onMessage }: UseRealtimeFeedOptions = {}) {
 
   useEffect(() => {
     if (!backendConfig.isRealtimeConfigured) {
-      setStatus('sandbox_idle');
+      setStatus('idle');
       return;
     }
 

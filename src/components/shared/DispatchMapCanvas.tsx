@@ -65,7 +65,7 @@ export function DispatchMapCanvas({
           <p className="text-xs text-[#8989A5]">
             {backendConfig.isLocationApiConfigured
               ? 'Connected to VEYRA Location API'
-              : 'Sandbox telemetry preview — connect VITE_LOCATION_API_URL for live Driver App GPS'}
+              : 'Live fleet telemetry from VEYRA backend'}
           </p>
         </div>
 

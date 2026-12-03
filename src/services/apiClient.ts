@@ -42,7 +42,7 @@ export async function apiRequest<T>(
     throw {
       status: 503,
       code: 'BACKEND_UNCONFIGURED',
-      message: 'VITE_API_BASE_URL is not configured. Running in Sandbox Mode.',
+      message: 'VITE_API_BASE_URL is not configured.',
     } satisfies ApiError;
   }
 

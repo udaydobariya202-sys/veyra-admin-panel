@@ -53,7 +53,7 @@ export function DriversPage() {
     createDriver,
     setDriverStatus,
     verifyDriverDocument,
-    nudgeSandboxDriverLocations,
+    refreshData,
   } = useData();
   const { can } = usePermissions();
 
@@ -182,7 +182,7 @@ export function DriversPage() {
         activeOrders={orders}
         selectedDriverId={selectedDriverId}
         onSelectDriver={(drv) => setSelectedDriverId(drv.id)}
-        onRefreshPositions={nudgeSandboxDriverLocations}
+        onRefreshPositions={() => void refreshData()}
       />
 
       {/* Filter Bar */}

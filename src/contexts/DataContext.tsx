@@ -86,7 +86,6 @@ interface DataContextValue {
   createDriver: (input: { name: string; email: string; phone: string; vehicleType: Driver['vehicleType']; vehiclePlate: string; serviceArea: string }) => Promise<void>;
   setDriverStatus: (driverId: string, status: DriverStatus) => Promise<void>;
   verifyDriverDocument: (driverId: string, docId: string, status: VerificationStatus) => Promise<void>;
-  nudgeSandboxDriverLocations: () => void;
 
   // Customer operations
   toggleCustomerStatus: (customerId: string) => Promise<void>;
@@ -521,28 +520,6 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     },
     [appendAudit]
   );
-
-  const nudgeSandboxDriverLocations = useCallback(() => {
-    setDrivers((prev) =>
-      prev.map((d) => {
-        if (d.status !== 'active' || d.availability === 'offline') return d;
-        const dx = (Math.random() - 0.5) * 3.5;
-        const dy = (Math.random() - 0.5) * 3.5;
-        return {
-          ...d,
-          location: {
-            ...d.location,
-            mapX: Math.min(88, Math.max(12, Number((d.location.mapX + dx).toFixed(1)))),
-            mapY: Math.min(86, Math.max(14, Number((d.location.mapY + dy).toFixed(1)))),
-            lat: Number((d.location.lat + dy * 0.0005).toFixed(4)),
-            lng: Number((d.location.lng + dx * 0.0005).toFixed(4)),
-            updatedAt: new Date().toISOString(),
-          },
-        };
-      })
-    );
-    setLastSyncedAt(new Date().toISOString());
-  }, []);
 
   // Customer operations
   const toggleCustomerStatus = useCallback(
@@ -1128,7 +1105,6 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       createDriver,
       setDriverStatus,
       verifyDriverDocument,
-      nudgeSandboxDriverLocations,
       toggleCustomerStatus,
       approvePayout,
       resolveRefund,
@@ -1191,7 +1167,6 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       createDriver,
       setDriverStatus,
       verifyDriverDocument,
-      nudgeSandboxDriverLocations,
       toggleCustomerStatus,
       approvePayout,
       resolveRefund,
