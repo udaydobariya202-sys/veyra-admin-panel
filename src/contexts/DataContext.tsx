@@ -36,10 +36,15 @@ import type {
 export interface NotificationTemplate {
   id: string;
   event_key: string;
+  status_label?: string;
   target: 'rider' | 'driver';
   title: string;
   body: string;
+  channel_id?: string;
+  sound?: string;
+  icon_url?: string;
   is_active: boolean;
+  locked?: boolean;
   updated_at?: string;
 }
 
@@ -121,7 +126,7 @@ interface DataContextValue {
   // Notifications
   notificationTemplates: NotificationTemplate[];
   sendBroadcastNotification: (input: { title: string; message: string; audience: BroadcastNotification['audience']; channel: BroadcastNotification['channel'] }) => Promise<void>;
-  saveNotificationTemplate: (input: { id?: string; event_key: string; target: 'rider' | 'driver'; title: string; body: string; is_active: boolean }) => Promise<void>;
+  saveNotificationTemplate: (input: Omit<NotificationTemplate, 'id' | 'updated_at'> & { id?: string }) => Promise<void>;
   deleteNotificationTemplate: (id: string) => Promise<void>;
 
   // Admin & Settings

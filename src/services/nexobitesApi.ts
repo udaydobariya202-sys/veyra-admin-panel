@@ -45,10 +45,15 @@ export interface BootstrapPayload {
   notificationTemplates?: Array<{
     id: string;
     event_key: string;
+    status_label?: string;
     target: 'rider' | 'driver';
     title: string;
     body: string;
+    channel_id?: string;
+    sound?: string;
+    icon_url?: string;
     is_active: boolean;
+    locked?: boolean;
     updated_at?: string;
   }>;
   adminUsers: AdminUser[];

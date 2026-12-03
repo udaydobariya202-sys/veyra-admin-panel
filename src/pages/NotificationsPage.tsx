@@ -45,10 +45,15 @@ export function NotificationsPage() {
   // Template editor state
   const [editingId, setEditingId] = useState<string | undefined>(undefined);
   const [tplEventKey, setTplEventKey] = useState('');
+  const [tplStatusLabel, setTplStatusLabel] = useState('');
   const [tplTarget, setTplTarget] = useState<'rider' | 'driver'>('rider');
   const [tplTitle, setTplTitle] = useState('');
   const [tplBody, setTplBody] = useState('');
+  const [tplChannelId, setTplChannelId] = useState('veyra_rider_alerts');
+  const [tplSound, setTplSound] = useState('default');
+  const [tplIconUrl, setTplIconUrl] = useState('');
   const [tplActive, setTplActive] = useState(true);
+  const [tplLocked, setTplLocked] = useState(false);
 
   const handleDispatch = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -66,19 +71,29 @@ export function NotificationsPage() {
   const startEditTemplate = (tpl: NotificationTemplate) => {
     setEditingId(tpl.id);
     setTplEventKey(tpl.event_key);
+    setTplStatusLabel(tpl.status_label || tpl.event_key);
     setTplTarget(tpl.target);
     setTplTitle(tpl.title);
     setTplBody(tpl.body);
+    setTplChannelId(tpl.channel_id || (tpl.target === 'driver' ? 'veyra_driver_alerts' : 'veyra_rider_alerts'));
+    setTplSound(tpl.sound || 'default');
+    setTplIconUrl(tpl.icon_url || '');
     setTplActive(tpl.is_active);
+    setTplLocked(Boolean(tpl.locked));
   };
 
   const resetTemplateForm = () => {
     setEditingId(undefined);
     setTplEventKey('');
+    setTplStatusLabel('');
     setTplTarget('rider');
     setTplTitle('');
     setTplBody('');
+    setTplChannelId('veyra_rider_alerts');
+    setTplSound('default');
+    setTplIconUrl('');
     setTplActive(true);
+    setTplLocked(false);
   };
 
   const handleSaveTemplate = async (e: React.FormEvent) => {
@@ -87,10 +102,15 @@ export function NotificationsPage() {
     await saveNotificationTemplate({
       id: editingId,
       event_key: tplEventKey.trim(),
+      status_label: tplStatusLabel || tplEventKey.trim(),
       target: tplTarget,
       title: tplTitle.trim(),
       body: tplBody.trim(),
+      channel_id: tplChannelId.trim() || (tplTarget === 'driver' ? 'veyra_driver_alerts' : 'veyra_rider_alerts'),
+      sound: tplSound,
+      icon_url: tplIconUrl.trim(),
       is_active: tplActive,
+      locked: tplLocked,
     });
     resetTemplateForm();
   };
@@ -239,10 +259,12 @@ export function NotificationsPage() {
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="text-sm font-semibold text-[#202035]">
-                    {editingId ? 'Edit Notification Template' : 'Add Notification Template'}
+                    {editingId
+                      ? `Edit: ${tplStatusLabel || tplEventKey}`
+                      : 'Select a Status Template to Edit'}
                   </h3>
                   <p className="text-xs text-neutral-500">
-                    Supports dynamic placeholders like {'{{tripId}}'}, {'{{fare}}'}
+                    Status key is locked; customize title, body, channel, sound &amp; icon URL
                   </p>
                 </div>
                 {editingId && (
@@ -254,18 +276,23 @@ export function NotificationsPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="tpl-key">Event Key</Label>
+                  <Label htmlFor="tpl-key">Status / Event Key {tplLocked ? '(Locked)' : ''}</Label>
                   <Input
                     id="tpl-key"
                     value={tplEventKey}
                     onChange={(e) => setTplEventKey(e.target.value)}
-                    placeholder="e.g. trip_accepted"
+                    placeholder="Select a row on the right"
+                    disabled={tplLocked}
                     required
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>Target App</Label>
-                  <Select value={tplTarget} onValueChange={(v) => setTplTarget(v as 'rider' | 'driver')}>
+                  <Label>Target App {tplLocked ? '(Locked)' : ''}</Label>
+                  <Select
+                    value={tplTarget}
+                    onValueChange={(v) => setTplTarget(v as 'rider' | 'driver')}
+                    disabled={tplLocked}
+                  >
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
@@ -278,7 +305,7 @@ export function NotificationsPage() {
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="tpl-title">Template Title</Label>
+                <Label htmlFor="tpl-title">Notification Title</Label>
                 <Input
                   id="tpl-title"
                   value={tplTitle}
@@ -289,13 +316,48 @@ export function NotificationsPage() {
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="tpl-body">Template Body</Label>
+                <Label htmlFor="tpl-body">Notification Message Value</Label>
                 <Textarea
                   id="tpl-body"
                   value={tplBody}
                   onChange={(e) => setTplBody(e.target.value)}
-                  placeholder="Write notification body text..."
+                  placeholder="Supports {{pickup_location}}, {{dropoff_location}}, {{fare}}, {{otp}}"
                   required
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="tpl-channel">Android Channel ID</Label>
+                  <Input
+                    id="tpl-channel"
+                    value={tplChannelId}
+                    onChange={(e) => setTplChannelId(e.target.value)}
+                    placeholder="e.g. veyra_driver_alerts"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Notification Sound</Label>
+                  <Select value={tplSound} onValueChange={setTplSound}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="default">Default Sound</SelectItem>
+                      <SelectItem value="urgent">Urgent Alert</SelectItem>
+                      <SelectItem value="silent">Silent (No Sound)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="tpl-icon">Notification Large Icon URL (Optional)</Label>
+                <Input
+                  id="tpl-icon"
+                  value={tplIconUrl}
+                  onChange={(e) => setTplIconUrl(e.target.value)}
+                  placeholder="https://... (PNG/JPG shown as notification icon)"
                 />
               </div>
 
@@ -304,38 +366,49 @@ export function NotificationsPage() {
                 <Switch id="tpl-active" checked={tplActive} onCheckedChange={setTplActive} />
               </div>
 
-              <Button type="submit" className="w-full" disabled={!can('send_notifications')}>
+              <Button type="submit" className="w-full" disabled={!can('send_notifications') || !tplEventKey.trim()}>
                 <Plus className="h-3.5 w-3.5" />
-                <span>{editingId ? 'Save Changes' : 'Create Template'}</span>
+                <span>{editingId ? 'Save Notification Settings' : 'Create Template'}</span>
               </Button>
             </form>
 
             {/* Templates List */}
             <div className="rounded-xl border border-[#E4DEFF] bg-white overflow-hidden lg:col-span-7">
               <div className="border-b border-[#E4DEFF] px-5 py-4">
-                <h3 className="text-sm font-semibold text-[#202035]">Saved Templates</h3>
+                <h3 className="text-sm font-semibold text-[#202035]">Lifecycle Notification Statuses</h3>
                 <p className="text-xs text-neutral-500">
-                  Editable templates stored in Supabase notification_templates
+                  All ride &amp; payment statuses (keys locked; click Edit to customize text, channel, sound &amp; icon)
                 </p>
               </div>
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Event Key</TableHead>
-                    <TableHead>Target</TableHead>
-                    <TableHead>Content</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Channel / Sound</TableHead>
+                    <TableHead>Message Value</TableHead>
                     <TableHead>Active</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
+                    <TableHead className="text-right">Edit</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {notificationTemplates.map((tpl) => (
                     <TableRow key={tpl.id}>
-                      <TableCell className="font-mono text-xs font-semibold text-[#202035]">
-                        {tpl.event_key}
+                      <TableCell>
+                        <div className="text-xs font-semibold text-[#202035]">
+                          {tpl.status_label || tpl.event_key}
+                        </div>
+                        <div className="font-mono text-[10px] text-neutral-400">
+                          {tpl.event_key} · {tpl.target}
+                        </div>
                       </TableCell>
-                      <TableCell className="text-xs capitalize text-neutral-600">
-                        {tpl.target}
+                      <TableCell>
+                        <div className="font-mono text-[11px] text-[#202035]">
+                          {tpl.channel_id || (tpl.target === 'driver' ? 'veyra_driver_alerts' : 'veyra_rider_alerts')}
+                        </div>
+                        <div className="text-[10px] capitalize text-neutral-500">
+                          {tpl.sound || 'default'}
+                          {tpl.icon_url ? ' · icon set' : ''}
+                        </div>
                       </TableCell>
                       <TableCell className="max-w-xs">
                         <div className="text-xs font-semibold text-[#202035]">{tpl.title}</div>
@@ -353,14 +426,16 @@ export function NotificationsPage() {
                         >
                           <Pencil className="h-3.5 w-3.5" />
                         </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => void deleteNotificationTemplate(tpl.id)}
-                        >
-                          <Trash2 className="h-3.5 w-3.5 text-red-500" />
-                        </Button>
+                        {!tpl.locked && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => void deleteNotificationTemplate(tpl.id)}
+                          >
+                            <Trash2 className="h-3.5 w-3.5 text-red-500" />
+                          </Button>
+                        )}
                       </TableCell>
                     </TableRow>
                   ))}
