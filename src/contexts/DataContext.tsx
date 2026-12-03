@@ -962,65 +962,72 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     [appendAudit]
   );
 
-  // Compute Dashboard Analytics dynamically from current state + date range scaling
+  // Compute Dashboard Analytics 100% dynamically from live backend state
   const getAnalytics = useCallback(
     (range: DateRangeKey): DashboardAnalytics => {
-      const activeVendors = vendors.filter((v) => v.status === 'active').length;
-      const activeDrivers = drivers.filter((d) => d.status === 'active').length;
-      const availableDrivers = drivers.filter((d) => d.status === 'active' && d.availability === 'available').length;
-      const pendingOrdersLive = orders.filter((o) =>
-        ['pending', 'accepted', 'preparing', 'ready_for_pickup', 'assigned_to_driver', 'picked_up'].includes(o.status)
+      const nowMs = Date.now();
+      const todayKey = new Date(nowMs).toISOString().slice(0, 10);
+      const rangeDays = range === 'today' ? 1 : range === '7d' ? 7 : range === '30d' ? 30 : 90;
+      const cutoffMs =
+        range === 'today'
+          ? new Date(todayKey).getTime()
+          : nowMs - rangeDays * 24 * 60 * 60 * 1000;
+
+      const rangedOrders = orders.filter((o) => {
+        const ts = new Date(o.createdAt).getTime();
+        return Number.isNaN(ts) || ts >= cutoffMs;
+      });
+      const todaysOrdersList = orders.filter((o) => String(o.createdAt || '').startsWith(todayKey));
+
+      const isCompleted = (s: string) => s === 'completed' || s === 'delivered';
+      const isCancelled = (s: string) => s === 'cancelled' || s === 'failed_delivery';
+      const isInTransit = (s: string) => s === 'in_progress' || s === 'picked_up';
+      const isAssigned = (s: string) => s === 'accepted' || s === 'arrived' || s === 'assigned_to_driver';
+      const isPending = (s: string) => s === 'requested' || s === 'pending' || s === 'preparing' || s === 'ready_for_pickup';
+
+      const activeVendorsCount = vendors.filter((v) => v.status === 'active').length;
+      const activeDriversCount = drivers.filter((d) => d.status === 'active' || (d.status as string) === 'approved').length;
+      const availableDriversCount = drivers.filter(
+        (d) => (d.status === 'active' || (d.status as string) === 'approved') && (d.availability === 'available' || (d as unknown as { isOnline?: boolean }).isOnline)
       ).length;
-      const cancelledLive = orders.filter((o) => o.status === 'cancelled' || o.status === 'failed_delivery').length;
-      const deliveredLive = orders.filter((o) => o.status === 'delivered').length;
 
-      const scaleMap: Record<DateRangeKey, { ordersMult: number; revMult: number }> = {
-        today: { ordersMult: 1, revMult: 1 },
-        '7d': { ordersMult: 6.8, revMult: 6.9 },
-        '30d': { ordersMult: 28.4, revMult: 29.1 },
-        '90d': { ordersMult: 84.2, revMult: 86.5 },
-      };
-      const mult = scaleMap[range];
+      const completedCount = rangedOrders.filter((o) => isCompleted(String(o.status))).length;
+      const cancelledCount = rangedOrders.filter((o) => isCancelled(String(o.status))).length;
+      const inTransitCount = rangedOrders.filter((o) => isInTransit(String(o.status))).length;
+      const assignedCount = rangedOrders.filter((o) => isAssigned(String(o.status))).length;
+      const pendingCount = rangedOrders.filter((o) => isPending(String(o.status))).length;
 
-      const baseTodayOrders = 412 + orders.length;
-      const baseTodayRevenue = 18420.5 + orders.reduce((acc, o) => acc + (o.status !== 'cancelled' ? o.totalAmount : 0), 0);
+      const sumRevenue = (list: Order[]) =>
+        list.reduce((acc, o) => acc + (!isCancelled(String(o.status)) ? Number(o.totalAmount || 0) : 0), 0);
 
-      const revenueSeriesByRange: Record<DateRangeKey, DashboardAnalytics['revenueSeries']> = {
-        today: [
-          { label: '08:00', revenue: 1420, commission: 264, orders: 38 },
-          { label: '10:00', revenue: 2180, commission: 405, orders: 56 },
-          { label: '12:00', revenue: 4860, commission: 904, orders: 118 },
-          { label: '14:00', revenue: 3120, commission: 580, orders: 74 },
-          { label: '16:00', revenue: 1940, commission: 360, orders: 49 },
-          { label: '18:00', revenue: 3690, commission: 686, orders: 89 },
-          { label: '20:00', revenue: 1680, commission: 312, orders: 41 },
-        ],
-        '7d': [
-          { label: 'Thu', revenue: 16840, commission: 3115, orders: 384 },
-          { label: 'Fri', revenue: 22410, commission: 4145, orders: 512 },
-          { label: 'Sat', revenue: 26890, commission: 4974, orders: 604 },
-          { label: 'Sun', revenue: 24120, commission: 4462, orders: 548 },
-          { label: 'Mon', revenue: 15920, commission: 2945, orders: 362 },
-          { label: 'Tue', revenue: 17480, commission: 3233, orders: 398 },
-          { label: 'Wed', revenue: Math.round(baseTodayRevenue), commission: Math.round(baseTodayRevenue * 0.185), orders: baseTodayOrders },
-        ],
-        '30d': [
-          { label: 'Wk 1', revenue: 118400, commission: 21904, orders: 2740 },
-          { label: 'Wk 2', revenue: 129650, commission: 23985, orders: 2980 },
-          { label: 'Wk 3', revenue: 136210, commission: 25198, orders: 3120 },
-          { label: 'Wk 4', revenue: 148920, commission: 27550, orders: 3415 },
-        ],
-        '90d': [
-          { label: 'Sep', revenue: 462000, commission: 85470, orders: 10640 },
-          { label: 'Oct', revenue: 518400, commission: 95904, orders: 11920 },
-          { label: 'Nov', revenue: 564200, commission: 104377, orders: 12980 },
-        ],
-      };
+      const totalPeriodRevenue = Number(sumRevenue(rangedOrders).toFixed(2));
+      const todaysRevenue = Number(sumRevenue(todaysOrdersList).toFixed(2));
+      const commissionRate = (settings.defaultCommissionPercent || 15) / 100;
 
-      const totalPeriodOrders = Math.round(baseTodayOrders * mult.ordersMult);
-      const totalPeriodRevenue = Number((baseTodayRevenue * mult.revMult).toFixed(2));
-      const completedDeliveries = Math.round((376 + deliveredLive) * mult.ordersMult);
-      const cancelledOrders = Math.round((14 + cancelledLive) * mult.ordersMult);
+      // Group rangedOrders into chart buckets
+      const buckets = new Map<string, { revenue: number; commission: number; orders: number }>();
+      for (const o of rangedOrders) {
+        const d = new Date(o.createdAt);
+        const label = Number.isNaN(d.getTime())
+          ? 'Other'
+          : range === 'today'
+            ? `${String(d.getHours()).padStart(2, '0')}:00`
+            : range === '7d'
+              ? d.toLocaleDateString('en-US', { weekday: 'short' })
+              : range === '30d'
+                ? d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+                : d.toLocaleDateString('en-US', { month: 'short' });
+        const cur = buckets.get(label) || { revenue: 0, commission: 0, orders: 0 };
+        const amt = !isCancelled(String(o.status)) ? Number(o.totalAmount || 0) : 0;
+        cur.revenue = Math.round(cur.revenue + amt);
+        cur.commission = Math.round(cur.commission + amt * commissionRate);
+        cur.orders += 1;
+        buckets.set(label, cur);
+      }
+      const revenueSeries: DashboardAnalytics['revenueSeries'] =
+        buckets.size > 0
+          ? Array.from(buckets.entries()).map(([label, v]) => ({ label, ...v }))
+          : [{ label: range === 'today' ? 'Today' : 'No Data', revenue: 0, commission: 0, orders: 0 }];
 
       const vendorPerformance = [...vendors]
         .filter((v) => v.totalRevenue > 0)
@@ -1028,50 +1035,50 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         .slice(0, 5)
         .map((v) => ({
           name: v.name.split(' ').slice(0, 2).join(' '),
-          revenue: Math.round(v.totalRevenue / (range === 'today' ? 90 : range === '7d' ? 14 : range === '30d' ? 3.5 : 1.2)),
-          orders: Math.round(v.totalOrders / (range === 'today' ? 90 : range === '7d' ? 14 : range === '30d' ? 3.5 : 1.2)),
+          revenue: Math.round(v.totalRevenue),
+          orders: v.totalOrders,
           rating: v.rating,
         }));
 
       const driverPerformance = [...drivers]
-        .filter((d) => d.totalDeliveries > 0)
+        .filter((d) => (d.totalDeliveries || 0) > 0)
         .sort((a, b) => b.totalDeliveries - a.totalDeliveries)
         .slice(0, 5)
         .map((d) => ({
           name: d.name.split(' ')[0],
-          deliveries: Math.round(d.totalDeliveries / (range === 'today' ? 60 : range === '7d' ? 12 : range === '30d' ? 3 : 1)),
+          deliveries: d.totalDeliveries,
           onTimeRate: d.onTimeRate,
-          earnings: Math.round(d.totalEarnings / (range === 'today' ? 60 : range === '7d' ? 12 : range === '30d' ? 3 : 1)),
+          earnings: Math.round(d.totalEarnings || 0),
         }));
 
       return {
         kpis: {
-          totalOrders: totalPeriodOrders,
-          todaysOrders: baseTodayOrders,
+          totalOrders: rangedOrders.length,
+          todaysOrders: todaysOrdersList.length,
           totalRevenue: totalPeriodRevenue,
-          todaysRevenue: Number(baseTodayRevenue.toFixed(2)),
-          activeVendors: 186 + activeVendors,
-          totalRegisteredVendors: 204 + vendors.length,
-          activeDrivers: 136 + activeDrivers,
-          availableDrivers: 48 + availableDrivers,
-          totalCustomers: 14820 + customers.length,
-          cancelledOrders,
-          pendingOrders: 22 + pendingOrdersLive,
-          completedDeliveries,
+          todaysRevenue,
+          activeVendors: activeVendorsCount,
+          totalRegisteredVendors: vendors.length,
+          activeDrivers: activeDriversCount,
+          availableDrivers: availableDriversCount,
+          totalCustomers: customers.length,
+          cancelledOrders: cancelledCount,
+          pendingOrders: pendingCount + assignedCount + inTransitCount,
+          completedDeliveries: completedCount,
         },
-        revenueSeries: revenueSeriesByRange[range],
+        revenueSeries,
         orderStatusDistribution: [
-          { status: 'Delivered', count: completedDeliveries, fill: '#6957F5' },
-          { status: 'In Transit', count: Math.round(28 * Math.sqrt(mult.ordersMult)), fill: '#0F766E' },
-          { status: 'Preparing', count: Math.round(19 * Math.sqrt(mult.ordersMult)), fill: '#334155' },
-          { status: 'Pending', count: 14 + pendingOrdersLive, fill: '#D97706' },
-          { status: 'Cancelled', count: cancelledOrders, fill: '#DC2626' },
+          { status: 'Completed', count: completedCount, fill: '#6957F5' },
+          { status: 'In Progress', count: inTransitCount, fill: '#0F766E' },
+          { status: 'Assigned', count: assignedCount, fill: '#334155' },
+          { status: 'Requested', count: pendingCount, fill: '#D97706' },
+          { status: 'Cancelled', count: cancelledCount, fill: '#DC2626' },
         ],
         vendorPerformance,
         driverPerformance,
       };
     },
-    [orders, vendors, drivers, customers]
+    [orders, vendors, drivers, customers, settings.defaultCommissionPercent]
   );
 
   const value = useMemo<DataContextValue>(
