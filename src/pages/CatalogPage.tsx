@@ -56,6 +56,11 @@ export function CatalogPage({ mode }: CatalogPageProps) {
   const [addCatOpen, setAddCatOpen] = useState(false);
   const [catName, setCatName] = useState('');
   const [catDesc, setCatDesc] = useState('');
+  const [catLogoUrl, setCatLogoUrl] = useState('');
+  const [catBaseFare, setCatBaseFare] = useState('40');
+  const [catPerKm, setCatPerKm] = useState('12');
+  const [catSeats, setCatSeats] = useState('4');
+  const [catScheduleType, setCatScheduleType] = useState<'both' | 'instant'>('both');
   const [deleteTarget, setDeleteTarget] = useState<FoodCategory | null>(null);
 
   const filteredCategories = useMemo(() => {
@@ -81,9 +86,26 @@ export function CatalogPage({ mode }: CatalogPageProps) {
   const handleCreateCategory = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!catName.trim()) return;
-    await createCategory({ name: catName.trim(), description: catDesc.trim() });
+    const scheduleLabel = catScheduleType === 'both' ? 'Instant & Scheduled' : 'Instant Only';
+    const summary = [
+      `Base ₹${catBaseFare || '0'}`,
+      `₹${catPerKm || '0'}/km`,
+      `${catSeats || '4'} seats`,
+      scheduleLabel,
+      catLogoUrl.trim() ? `Logo: ${catLogoUrl.trim()}` : null,
+      catDesc.trim() || null,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+
+    await createCategory({ name: catName.trim(), description: summary });
     setCatName('');
     setCatDesc('');
+    setCatLogoUrl('');
+    setCatBaseFare('40');
+    setCatPerKm('12');
+    setCatSeats('4');
+    setCatScheduleType('both');
     setAddCatOpen(false);
   };
 
@@ -93,16 +115,16 @@ export function CatalogPage({ mode }: CatalogPageProps) {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="font-display text-xl font-bold tracking-tight text-[#202035]">
-              Food Categories
+              Vehicle Categories
             </h2>
             <p className="text-xs text-neutral-500 mt-0.5">
-              Organize marketplace cuisine groups and visibility across customer and vendor menus
+              Manage ride vehicle types, logos, base &amp; per-km pricing, capacity, and scheduling availability
             </p>
           </div>
           {can('manage_catalog') && (
             <Button onClick={() => setAddCatOpen(true)}>
               <Plus className="h-4 w-4" />
-              <span>Add Category</span>
+              <span>Add Vehicle Category</span>
             </Button>
           )}
         </div>
@@ -112,25 +134,25 @@ export function CatalogPage({ mode }: CatalogPageProps) {
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search categories..."
+            placeholder="Search vehicle categories..."
             className="pl-9"
           />
         </div>
 
         {filteredCategories.length === 0 ? (
           <EmptyState
-            title="No food categories found"
-            description="Create a cuisine category to classify vendor menus."
+            title="No vehicle categories found"
+            description="Create a vehicle category to configure ride types, logos, and pricing."
           />
         ) : (
           <div className="rounded-xl border border-[#E4DEFF] bg-white overflow-hidden">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Category</TableHead>
-                  <TableHead>Description</TableHead>
-                  <TableHead className="text-right">Vendors</TableHead>
-                  <TableHead className="text-right">Menu Items</TableHead>
+                  <TableHead>Vehicle Category</TableHead>
+                  <TableHead>Pricing &amp; Schedule</TableHead>
+                  <TableHead className="text-right">Drivers</TableHead>
+                  <TableHead className="text-right">Active Rides</TableHead>
                   <TableHead>Visibility</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
@@ -183,30 +205,89 @@ export function CatalogPage({ mode }: CatalogPageProps) {
         <Dialog open={addCatOpen} onOpenChange={setAddCatOpen}>
           <DialogContent className="max-w-md">
             <DialogHeader>
-              <DialogTitle>Create Food Category</DialogTitle>
+              <DialogTitle>Create Vehicle Category</DialogTitle>
               <DialogDescription>
-                Add a new category available for partner kitchens to tag menu items.
+                Configure a ride vehicle category, logo, fare pricing, and scheduling support.
               </DialogDescription>
             </DialogHeader>
             <form onSubmit={(e) => void handleCreateCategory(e)} className="space-y-4">
               <div className="space-y-1.5">
-                <Label htmlFor="cat-name">Category Name</Label>
+                <Label htmlFor="cat-name">Vehicle Category Name</Label>
                 <Input
                   id="cat-name"
                   value={catName}
                   onChange={(e) => setCatName(e.target.value)}
-                  placeholder="e.g. Mediterranean & Mezze"
+                  placeholder="e.g. Veyra Go, Veyra Auto, Veyra XL"
                   required
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="cat-desc">Description</Label>
+                <Label htmlFor="cat-logo">Vehicle Logo URL (optional)</Label>
+                <Input
+                  id="cat-logo"
+                  value={catLogoUrl}
+                  onChange={(e) => setCatLogoUrl(e.target.value)}
+                  placeholder="https://.../vehicle-icon.png"
+                />
+              </div>
+              <div className="grid grid-cols-3 gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="cat-base-fare">Base Fare (₹)</Label>
+                  <Input
+                    id="cat-base-fare"
+                    type="number"
+                    min="0"
+                    value={catBaseFare}
+                    onChange={(e) => setCatBaseFare(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="cat-per-km">Per km (₹)</Label>
+                  <Input
+                    id="cat-per-km"
+                    type="number"
+                    min="0"
+                    value={catPerKm}
+                    onChange={(e) => setCatPerKm(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="cat-seats">Seats</Label>
+                  <Input
+                    id="cat-seats"
+                    type="number"
+                    min="1"
+                    max="12"
+                    value={catSeats}
+                    onChange={(e) => setCatSeats(e.target.value)}
+                    required
+                  />
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <Label>Scheduling Support</Label>
+                <Select
+                  value={catScheduleType}
+                  onValueChange={(v) => setCatScheduleType(v as 'both' | 'instant')}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="both">Instant &amp; Scheduled Rides</SelectItem>
+                    <SelectItem value="instant">Instant Rides Only</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="cat-desc">Notes / Description</Label>
                 <Textarea
                   id="cat-desc"
                   value={catDesc}
                   onChange={(e) => setCatDesc(e.target.value)}
-                  placeholder="Short editorial description shown in discovery surfaces"
-                  required
+                  placeholder="e.g. AC hatchback for everyday city rides"
                 />
               </div>
               <DialogFooter>
