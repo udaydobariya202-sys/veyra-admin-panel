@@ -79,9 +79,7 @@ export function LoginPage() {
               Sign in to VEYRA Super Admin
             </h2>
             <p className="mt-1.5 text-sm text-[#8989A5]">
-              {backendConfig.isLiveBackendConfigured
-                ? `Authenticating against ${backendConfig.apiBaseUrl}`
-                : 'Enter your administrator credentials to continue.'}
+              Enter your administrator credentials to continue.
             </p>
           </div>
 
@@ -129,9 +127,7 @@ export function LoginPage() {
           </form>
 
           <p className="text-xs text-[#8989A5] leading-relaxed">
-            When connecting to the production VEYRA User & Driver backend, configure{' '}
-            <code className="font-mono text-[11px] text-[#202035]">VITE_API_BASE_URL</code> in
-            your environment variables. Credentials are never stored in frontend source code.
+            Authorized personnel only. All administrative sessions and actions are audited.
           </p>
         </div>
       </div>

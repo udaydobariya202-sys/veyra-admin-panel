@@ -163,13 +163,13 @@ export function AdminLayout({ activeRoute, onNavigate, children }: AdminLayoutPr
           <div className="px-2 py-1 text-xs text-neutral-500 space-y-1">
             <div className="flex items-center justify-between">
               <span className="font-medium text-neutral-700">
-                {backendConfig.isLiveBackendConfigured ? 'Shared API Connected' : 'API Not Configured'}
+                {backendConfig.isLiveBackendConfigured ? 'System Online' : 'Service Offline'}
               </span>
             </div>
             <p className="text-[11px] leading-snug text-[#8989A5]">
               {backendConfig.isLiveBackendConfigured
-                ? 'Synced with VEYRA User & Driver backend'
-                : 'Set VITE_API_BASE_URL to connect live backend'}
+                ? 'Connected to VEYRA Operations'
+                : 'Live backend connection unavailable'}
             </p>
           </div>
         )}

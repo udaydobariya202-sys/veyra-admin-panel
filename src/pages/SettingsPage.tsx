@@ -210,20 +210,19 @@ export function SettingsPage() {
           <div className="rounded-xl border border-[#E4DEFF] bg-white p-6 space-y-5 max-w-3xl">
             <div>
               <h3 className="text-sm font-semibold text-[#202035]">
-                Shared User App & Driver App Backend Contract
+                Platform Service Connectivity
               </h3>
               <p className="text-xs text-[#8989A5] mt-1 leading-relaxed">
-                VEYRA Super Admin uses a centralized API adapter (<code className="font-mono">src/services/nexobitesApi.ts</code>)
-                connected directly to the live VEYRA backend. No duplicate database or
-                dummy dataset is used.
+                Live connection status across VEYRA Operations, Real-Time Dispatch, and Driver
+                Location services.
               </p>
             </div>
 
             <div className="divide-y divide-neutral-100 border-y border-[#E4DEFF] text-xs">
               <div className="flex items-center justify-between py-3">
                 <div>
-                  <div className="font-mono font-semibold text-[#202035]">VITE_API_BASE_URL</div>
-                  <div className="text-neutral-500">Shared REST API base URL (Orders, Vendors, Drivers, Finance)</div>
+                  <div className="font-semibold text-[#202035]">Core Operations API</div>
+                  <div className="text-neutral-500">REST API for Orders, Vendors, Drivers, and Finance</div>
                 </div>
                 <StatusIndicator
                   status={backendConfig.isLiveBackendConfigured ? 'active' : 'pending'}
@@ -231,8 +230,8 @@ export function SettingsPage() {
               </div>
               <div className="flex items-center justify-between py-3">
                 <div>
-                  <div className="font-mono font-semibold text-[#202035]">VITE_WS_URL</div>
-                  <div className="text-neutral-500">Existing real-time WebSocket stream for order & driver updates</div>
+                  <div className="font-semibold text-[#202035]">Real-Time Dispatch Stream</div>
+                  <div className="text-neutral-500">WebSocket stream for live order & driver updates</div>
                 </div>
                 <StatusIndicator
                   status={backendConfig.isRealtimeConfigured ? 'active' : 'pending'}
@@ -240,8 +239,8 @@ export function SettingsPage() {
               </div>
               <div className="flex items-center justify-between py-3">
                 <div>
-                  <div className="font-mono font-semibold text-[#202035]">VITE_LOCATION_API_URL</div>
-                  <div className="text-neutral-500">Live courier GPS coordinates feed from Driver App</div>
+                  <div className="font-semibold text-[#202035]">Driver Location Service</div>
+                  <div className="text-neutral-500">Live GPS coordinates feed from Driver App</div>
                 </div>
                 <StatusIndicator
                   status={backendConfig.isLocationApiConfigured ? 'active' : 'pending'}
