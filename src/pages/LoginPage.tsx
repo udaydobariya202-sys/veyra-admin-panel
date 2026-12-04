@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { ArrowRight, Lock } from 'lucide-react';
 import { useAuth } from '@/src/contexts/AuthContext';
-import { backendConfig } from '@/src/services/apiClient';
 import { Button } from '@/src/components/ui/button';
 import { Input } from '@/src/components/ui/input';
 import { Label } from '@/src/components/ui/label';
@@ -9,8 +8,8 @@ import { VeyraLogo } from '@/src/components/shared/VeyraLogo';
 
 export function LoginPage() {
   const { login, isLoading } = useAuth();
-  const [email, setEmail] = useState('elena.vance@veyra.io');
-  const [password, setPassword] = useState('••••••••••••');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
