@@ -14,7 +14,8 @@ const RAW_LOCATION_URL =
   (import.meta.env.VITE_LOCATION_API_URL as string | undefined)?.trim() ||
   (import.meta.env.PROD ? '/api/v1' : '');
 const RAW_MAPBOX_TOKEN =
-  (import.meta.env.VITE_MAPBOX_ACCESS_TOKEN as string | undefined)?.trim() || '';
+  (import.meta.env.VITE_MAPBOX_ACCESS_TOKEN as string | undefined)?.trim() ||
+  'pk.eyJ1IjoidWRheXBhdGVsNDAwMiIsImEiOiJjbXg3dHZqM2cwMjBzMnhzZml5MnMwYTdhIn0.oMutW1ETDuH_1v_yn9HVAA';
 
 export const backendConfig = {
   apiBaseUrl: RAW_BASE_URL.replace(/\/+$/, ''),
