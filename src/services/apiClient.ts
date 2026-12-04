@@ -13,14 +13,18 @@ const RAW_WS_URL =
 const RAW_LOCATION_URL =
   (import.meta.env.VITE_LOCATION_API_URL as string | undefined)?.trim() ||
   (import.meta.env.PROD ? '/api/v1' : '');
+const RAW_MAPBOX_TOKEN =
+  (import.meta.env.VITE_MAPBOX_ACCESS_TOKEN as string | undefined)?.trim() || '';
 
 export const backendConfig = {
   apiBaseUrl: RAW_BASE_URL.replace(/\/+$/, ''),
   wsUrl: RAW_WS_URL,
   locationApiUrl: RAW_LOCATION_URL,
+  mapboxToken: RAW_MAPBOX_TOKEN,
   isLiveBackendConfigured: RAW_BASE_URL.length > 0,
   isRealtimeConfigured: RAW_WS_URL.length > 0,
   isLocationApiConfigured: RAW_LOCATION_URL.length > 0,
+  isMapboxConfigured: RAW_MAPBOX_TOKEN.length > 0,
 };
 
 let authTokenProvider: () => string | null = () => null;
