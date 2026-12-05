@@ -17,11 +17,12 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 function loadStoredSession(): AuthSession | null {
   try {
-    const raw = window.sessionStorage.getItem(SESSION_STORAGE_KEY);
+    const raw = window.localStorage.getItem(SESSION_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as AuthSession;
-    if (new Date(parsed.expiresAt).getTime() <= Date.now()) {
-      window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
+    const exp = parsed.expiresAt ? new Date(parsed.expiresAt).getTime() : NaN;
+    if (!Number.isNaN(exp) && exp <= Date.now()) {
+      window.localStorage.removeItem(SESSION_STORAGE_KEY);
       return null;
     }
     return parsed;
@@ -37,20 +38,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(false);
 
   const handleUnauthorized = useCallback(() => {
-    window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
+    window.localStorage.removeItem(SESSION_STORAGE_KEY);
     sessionRef.current = null;
     setSession(null);
   }, []);
 
-  useEffect(() => {
-    registerApiAuthHandlers(() => sessionRef.current?.token ?? loadStoredSession()?.token ?? null, handleUnauthorized);
-  }, [handleUnauthorized]);
+  // Register synchronously so child effects on initial mount always have the token
+  registerApiAuthHandlers(
+    () => sessionRef.current?.token ?? loadStoredSession()?.token ?? null,
+    handleUnauthorized
+  );
 
   const login = useCallback(async (email: string, password: string, sandboxRole?: AdminRole) => {
     setIsLoading(true);
     try {
       const nextSession = await nexobitesApi.login(email, password, sandboxRole);
-      window.sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(nextSession));
+      window.localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(nextSession));
       sessionRef.current = nextSession;
       registerApiAuthHandlers(() => sessionRef.current?.token ?? loadStoredSession()?.token ?? null, handleUnauthorized);
       setSession(nextSession);
@@ -65,7 +68,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // Clear local session regardless of remote logout error
     } finally {
-      window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
+      window.localStorage.removeItem(SESSION_STORAGE_KEY);
       setSession(null);
     }
   }, []);
