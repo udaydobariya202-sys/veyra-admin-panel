@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { Plus, Search, Star, Trash2 } from 'lucide-react';
+import React, { useMemo, useRef, useState } from 'react';
+import { ImagePlus, Plus, Search, Star, Trash2, Upload, X } from 'lucide-react';
 import { useData } from '@/src/contexts/DataContext';
 import { usePermissions } from '@/src/hooks/usePermissions';
 import { Button } from '@/src/components/ui/button';
@@ -61,7 +61,20 @@ export function CatalogPage({ mode }: CatalogPageProps) {
   const [catPerKm, setCatPerKm] = useState('12');
   const [catSeats, setCatSeats] = useState('4');
   const [catScheduleType, setCatScheduleType] = useState<'both' | 'instant'>('both');
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<FoodCategory | null>(null);
+
+  const handleLogoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setCatLogoUrl(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
 
   const filteredCategories = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -122,12 +135,190 @@ export function CatalogPage({ mode }: CatalogPageProps) {
             </p>
           </div>
           {can('manage_catalog') && (
-            <Button onClick={() => setAddCatOpen(true)}>
-              <Plus className="h-4 w-4" />
-              <span>Add Vehicle Category</span>
+            <Button onClick={() => setAddCatOpen((v) => !v)} variant={addCatOpen ? 'outline' : 'default'}>
+              {addCatOpen ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+              <span>{addCatOpen ? 'Close Form' : 'Add Vehicle Category'}</span>
             </Button>
           )}
         </div>
+
+        {addCatOpen && can('manage_catalog') && (
+          <form
+            onSubmit={(e) => void handleCreateCategory(e)}
+            className="rounded-xl border border-[#E4DEFF] bg-white p-5 space-y-5"
+          >
+            <div className="flex items-center justify-between border-b border-[#E4DEFF] pb-3">
+              <div>
+                <h3 className="text-sm font-semibold text-[#202035]">New Vehicle Category</h3>
+                <p className="text-xs text-[#8989A5]">
+                  Configure vehicle type, fare rates, scheduling, and upload a logo from your PC or URL.
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              {/* Left: Details & Pricing */}
+              <div className="lg:col-span-8 space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="cat-name">Vehicle Category Name</Label>
+                    <Input
+                      id="cat-name"
+                      value={catName}
+                      onChange={(e) => setCatName(e.target.value)}
+                      placeholder="e.g. Veyra Go, Veyra Auto, Veyra XL"
+                      required
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Scheduling Support</Label>
+                    <Select
+                      value={catScheduleType}
+                      onValueChange={(v) => setCatScheduleType(v as 'both' | 'instant')}
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="both">Instant &amp; Scheduled Rides</SelectItem>
+                        <SelectItem value="instant">Instant Rides Only</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-3">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="cat-base-fare">Base Fare (₹)</Label>
+                    <Input
+                      id="cat-base-fare"
+                      type="number"
+                      min="0"
+                      value={catBaseFare}
+                      onChange={(e) => setCatBaseFare(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="cat-per-km">Per km (₹)</Label>
+                    <Input
+                      id="cat-per-km"
+                      type="number"
+                      min="0"
+                      value={catPerKm}
+                      onChange={(e) => setCatPerKm(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="cat-seats">Seats</Label>
+                    <Input
+                      id="cat-seats"
+                      type="number"
+                      min="1"
+                      max="12"
+                      value={catSeats}
+                      onChange={(e) => setCatSeats(e.target.value)}
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="cat-desc">Notes / Description</Label>
+                  <Textarea
+                    id="cat-desc"
+                    value={catDesc}
+                    onChange={(e) => setCatDesc(e.target.value)}
+                    placeholder="e.g. AC hatchback for everyday city rides"
+                    rows={2}
+                  />
+                </div>
+              </div>
+
+              {/* Right: Vehicle Logo Upload + Web URL */}
+              <div className="lg:col-span-4 space-y-3">
+                <Label>Vehicle Logo</Label>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleLogoFileChange}
+                  className="hidden"
+                />
+                <div
+                  onClick={() => fileInputRef.current?.click()}
+                  className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-[#E4DEFF] bg-[#F8F8FF] p-4 text-center cursor-pointer hover:border-[#584CF4] transition-colors min-h-[140px]"
+                >
+                  {catLogoUrl ? (
+                    <div className="relative flex flex-col items-center gap-2">
+                      <img
+                        src={catLogoUrl}
+                        alt="Vehicle logo preview"
+                        className="h-16 w-16 rounded-lg object-contain bg-white p-1 border border-[#E4DEFF]"
+                      />
+                      <span className="text-[11px] text-[#584CF4] font-medium">
+                        Click to replace image
+                      </span>
+                    </div>
+                  ) : (
+                    <>
+                      <ImagePlus className="h-7 w-7 text-[#8989A5] mb-1.5" />
+                      <span className="text-xs font-medium text-[#202035]">
+                        Upload from PC
+                      </span>
+                      <span className="text-[11px] text-[#8989A5] mt-0.5">
+                        PNG, JPG, SVG or WebP
+                      </span>
+                    </>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="w-full"
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <Upload className="h-3.5 w-3.5" />
+                    <span>Choose File</span>
+                  </Button>
+                  {catLogoUrl && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setCatLogoUrl('')}
+                    >
+                      Clear
+                    </Button>
+                  )}
+                </div>
+
+                <div className="space-y-1">
+                  <Label htmlFor="cat-logo-url" className="text-[11px] text-[#8989A5]">
+                    Or paste Web Image URL
+                  </Label>
+                  <Input
+                    id="cat-logo-url"
+                    value={catLogoUrl.startsWith('data:') ? '' : catLogoUrl}
+                    onChange={(e) => setCatLogoUrl(e.target.value)}
+                    placeholder="https://.../vehicle-icon.png"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 border-t border-[#E4DEFF] pt-4">
+              <Button type="button" variant="outline" onClick={() => setAddCatOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit">Create Vehicle Category</Button>
+            </div>
+          </form>
+        )}
 
         <div className="relative max-w-sm">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
